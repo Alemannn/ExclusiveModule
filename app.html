@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ru-RU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Подбор шин и дисков по автомобилю — Эксклюзив (ty.ru)</title>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ty-ui.css">
+</head>
+<body>
+<div id="chrome-top"></div>
+
+<main class="container page">
+  <nav class="crumbs"><a href="#">Главная</a> / <a href="#">Шины</a> / Подбор по автомобилю</nav>
+  <h1>Подбор шин и дисков по автомобилю</h1>
+  <p class="lead">Выберите автомобиль — система покажет штатные параметры передней и задней оси и подберёт совместимые товары.</p>
+
+  <!-- Stepper: 3 шага (п.3.1) -->
+  <ol class="stepper" id="stepper">
+    <li class="step current"><span class="step__n"><span>1</span></span><span class="step__t">Выберите авто</span></li>
+    <li class="step"><span class="step__n"><span>2</span></span><span class="step__t">Выберите ось</span></li>
+    <li class="step"><span class="step__n"><span>3</span></span><span class="step__t">Подберите товар</span></li>
+  </ol>
+
+  <!-- Панель выбора: поиск + 5 селектов (Сезон — доработка №1) -->
+  <section class="card panel">
+    <div class="ac">
+      <span class="ac__icon" id="ac-icon"></span>
+      <input id="car-search" class="ac__input" type="text" autocomplete="off"
+             placeholder="Быстрый поиск: например, Toyota Camry 2021" aria-label="Быстрый поиск автомобиля">
+      <div class="ac__pop" id="ac-pop" hidden></div>
+    </div>
+    <div class="panel__grid">
+      <div class="field"><label for="f-brand">Марка</label><select id="f-brand"></select></div>
+      <div class="field"><label for="f-model">Модель</label><select id="f-model"></select></div>
+      <div class="field"><label for="f-year">Год</label><select id="f-year"></select></div>
+      <div class="field"><label for="f-mod">Модификация</label><select id="f-mod"></select></div>
+      <div class="field"><label for="f-season">Сезон</label>
+        <select id="f-season"><option value="">Любой</option><option value="0">Лето</option>
+        <option value="1" selected>Зима</option><option value="2">Всесезонная</option></select></div>
+    </div>
+    <div class="panel__actions">
+      <button class="btn btn-primary" id="apply">Обновить подбор</button>
+      <button class="btn btn-light" id="reset">Сбросить</button>
+      <span class="hint">Данные о параметрах осей — из справочника применяемости ООО «Эксклюзив».</span>
+    </div>
+  </section>
+
+  <!-- Визуализация ходовой части -->
+  <section class="card viz">
+    <header class="viz__head">
+      <div><h2 id="viz-title">Автомобиль не выбран</h2><p class="muted" id="viz-sub" style="font-size:13px;margin:2px 0 0">Схема ходовой части появится после выбора модификации</p></div>
+      <div class="viz__tools">
+        <button class="btn btn-icon" data-zoom="-1" aria-label="Уменьшить">−</button>
+        <span id="zoom-val">100%</span>
+        <button class="btn btn-icon" data-zoom="1" aria-label="Увеличить">+</button>
+        <button class="btn btn-light btn-sm" id="expand">⛶ Развернуть</button>
+      </div>
+    </header>
+    <div class="viz__stage" id="stage">
+      <div class="viz__overlay" id="overlay">Выберите автомобиль, чтобы начать подбор</div>
+      <div class="viz__skeleton skeleton" id="viz-skel" hidden></div>
+      <div class="viz__svg" id="viz-svg"></div>
+    </div>
+    <p class="viz__hint" id="viz-hint">После выбора авто нажмите на переднюю или заднюю ось — товары подсветятся в нужной колонке.</p>
+    <div class="axle-buttons">
+      <button class="axle-btn" data-axle-btn="front">Передняя ось</button>
+      <button class="axle-btn" data-axle-btn="rear">Задняя ось</button>
+    </div>
+  </section>
+
+  <!-- Результаты -->
+  <section class="results">
+    <div class="results__bar">
+      <div class="seg"><button data-kind="tires" class="on">Шины</button><button data-kind="disks">Диски</button></div>
+      <div class="tabs" id="tabs"><button data-tab="front" class="on">Передняя ось</button><button data-tab="rear">Задняя ось</button></div>
+    </div>
+    <div class="columns" id="columns" data-tab="front">
+      <div class="col" data-col="front"><div class="col__head"><div class="col__title"><i></i>Передняя ось</div><div class="col__count"></div></div><div class="col__chips"></div><div class="col__list"></div></div>
+      <div class="col" data-col="rear"><div class="col__head"><div class="col__title"><i></i>Задняя ось</div><div class="col__count"></div></div><div class="col__chips"></div><div class="col__list"></div></div>
+    </div>
+  </section>
+</main>
+
+<div id="chrome-bottom"></div>
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+<!-- Полноэкранный режим схемы (доработка №2) -->
+<div class="modal" id="viz-modal" hidden role="dialog" aria-modal="true" aria-label="Схема автомобиля">
+  <div class="modal__box">
+    <div class="modal__head"><h2 id="modal-title">Схема ходовой части</h2>
+      <button class="btn btn-icon" data-close aria-label="Закрыть">✕</button></div>
+    <div class="modal__body" id="modal-body"></div>
+    <p class="note">Нажмите на ось, чтобы подсветить соответствующую колонку товаров. Esc — закрыть.</p>
+  </div>
+</div>
+
+<!-- Bottom Sheet: детали товара (п.6.3) -->
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="Карточка товара">
+  <div class="sheet__box"><div class="sheet__grab"></div>
+    <div class="sheet__head"><h2 id="sheet-title">Товар</h2><button class="btn btn-icon" data-close aria-label="Закрыть">✕</button></div>
+    <div id="sheet-body"></div>
+  </div>
+</div>
+
+<script src="assets.js"></script>
+<script>
+/* ============================================================
+   МОДУЛЬ ПОДБОРА v2 — логика прототипа
+   ============================================================ */
+const $  = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>Array.from(r.querySelectorAll(s));
+const rub = n => n.toLocaleString('ru-RU')+' Р.';
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- Демо-данные: позиции и цены взяты из каталога ty.ru ---------- */
+const CARS=[
+ {id:'camry21',brand:'Toyota',model:'Camry',year:2021,mod:'2.5 Hybrid',body:'sedan',drive:'Передний',
+  front:{tire:'225/55 R18',pcd:'5×114.3',et:45,dia:60.1,dw:7,dd:[16,17,18]},
+  rear: {tire:'225/55 R18',pcd:'5×114.3',et:45,dia:60.1,dw:7,dd:[16,17,18]}},
+ {id:'x5-20',brand:'BMW',model:'X5',year:2020,mod:'xDrive40i M Sport',body:'suv',drive:'Полный',
+  front:{tire:'255/55 R18',pcd:'5×120',et:46,dia:72.6,dw:8,dd:[18,19]},
+  rear: {tire:'285/50 R18',pcd:'5×120',et:46,dia:72.6,dw:9,dd:[18,19]}},
+ {id:'ceed20',brand:'Kia',model:'Ceed',year:2020,mod:'1.6 AT Luxe',body:'sedan',drive:'Передний',
+  front:{tire:'205/55 R16',pcd:'5×114.3',et:46,dia:67.1,dw:6.5,dd:[16,17]},
+  rear: {tire:'205/55 R16',pcd:'5×114.3',et:46,dia:67.1,dw:6.5,dd:[16,17]}},
+ {id:'solaris20',brand:'Hyundai',model:'Solaris',year:2020,mod:'1.6 AT Comfort',body:'sedan',drive:'Передний',
+  front:{tire:'185/65 R15',pcd:'4×100',et:46,dia:54.1,dw:5.5,dd:[15,16]},
+  rear: {tire:'185/65 R15',pcd:'4×100',et:46,dia:54.1,dw:5.5,dd:[15,16]}},
+ {id:'vesta22',brand:'Lada (ваз)',model:'Vesta',year:2022,mod:'1.6 MT Comfort',body:'sedan',drive:'Передний',
+  front:{tire:'185/65 R15',pcd:'4×98',et:50,dia:60.1,dw:6,dd:[15,16]},
+  rear: {tire:'185/65 R15',pcd:'4×98',et:50,dia:60.1,dw:6,dd:[15,16]}},
+ {id:'tiguan21',brand:'Volkswagen',model:'Tiguan',year:2021,mod:'2.0 TSI 4Motion',body:'suv',drive:'Полный',
+  front:{tire:'215/65 R17',pcd:'5×112',et:40,dia:57.1,dw:7,dd:[17,18]},
+  rear: {tire:'215/65 R17',pcd:'5×112',et:40,dia:57.1,dw:7,dd:[17,18]}},
+ {id:'jolion22',brand:'Haval',model:'Jolion',year:2022,mod:'1.5T 4WD Elite',body:'suv',drive:'Полный',
+  front:{tire:'215/60 R17',pcd:'5×114.3',et:45,dia:60.1,dw:6.5,dd:[17]},
+  rear: {tire:'215/60 R17',pcd:'5×114.3',et:45,dia:60.1,dw:6.5,dd:[17]}},
+ {id:'sportage21',brand:'Kia',model:'Sportage',year:2021,mod:'2.0 AT AWD',body:'suv',drive:'Полный',
+  front:{tire:'215/65 R16',pcd:'5×114.3',et:46,dia:67.1,dw:6.5,dd:[16,17]},
+  rear: {tire:'215/65 R16',pcd:'5×114.3',et:46,dia:67.1,dw:6.5,dd:[16,17]}}
+];
+const TIRES=[
+ {b:'Sailun',m:'Ice Blazer WST3',size:'185/65 R15',s:1,stud:1,il:92,is:'T',xl:1,p:5670,q:12,promo:1},
+ {b:'Gislaved',m:'Nord Frost 200',size:'185/65 R15',s:1,stud:1,il:91,is:'T',p:6190,q:5,promo:1},
+ {b:'Sailun',m:'Ice Blazer WST3',size:'205/55 R16',s:1,stud:1,il:94,is:'T',xl:1,p:6480,q:8,promo:1},
+ {b:'Cordiant',m:'Winter Drive 2',size:'205/55 R16',s:1,stud:0,il:91,is:'T',p:5290,q:20},
+ {b:'Sailun',m:'Ice Blazer WST3',size:'215/65 R16',s:1,stud:1,il:102,is:'T',xl:1,p:7030,q:3,promo:1},
+ {b:'Michelin',m:'CrossClimate 2',size:'215/65 R16',s:2,il:98,is:'H',p:13990,q:4},
+ {b:'Nexen',m:'Winguard Winspike 3',size:'215/65 R17',s:1,stud:1,il:99,is:'T',p:8600,q:4},
+ {b:'Kumho',m:'WinterCraft WP52',size:'215/60 R17',s:1,stud:0,il:96,is:'H',p:7980,q:6},
+ {b:'Maxxis',m:'Premitra Ice 5 SUV SP5',size:'215/60 R17',s:1,stud:0,il:100,is:'T',xl:1,p:6430,q:0},
+ {b:'Formula',m:'Ice Friction',size:'225/55 R18',s:1,stud:0,il:102,is:'H',xl:1,p:8450,q:6,promo:1},
+ {b:'Yokohama',m:'Ice Guard stud IG55',size:'225/55 R18',s:1,stud:1,il:102,is:'T',p:14990,q:4,promo:1,rate:'5,0',rev:3},
+ {b:'Ikon (Nokian Tyres)',m:'Character Ice 8 SUV',size:'225/55 R18',s:1,stud:1,il:102,is:'T',xl:1,p:17230,q:2,promo:1},
+ {b:'Pirelli',m:'Cinturato P1 Verde',size:'225/55 R18',s:0,il:98,is:'W',p:11340,q:4},
+ {b:'Pirelli',m:'Scorpion Winter',size:'255/55 R18',s:1,stud:0,il:109,is:'H',xl:1,p:16890,q:4},
+ {b:'Ikon (Nokian Tyres)',m:'Autograph Ice 9 SUV',size:'255/55 R18',s:1,stud:1,il:109,is:'T',p:18450,q:6,promo:1},
+ {b:'Maxxis',m:'Premitra Ice Nord NS5',size:'225/55 R19',s:1,stud:1,il:103,is:'T',xl:1,p:10180,q:4},
+ {b:'Formula',m:'Ice',size:'235/55 R19',s:1,stud:1,il:105,is:'H',xl:1,p:12720,q:4,rate:'4,0',rev:3},
+ {b:'Pirelli',m:'Winter Ice Zero',size:'245/50 R19',s:1,stud:1,il:105,is:'H',xl:1,p:19970,old:22188,q:4,sale:1,rate:'5,0',rev:21},
+ {b:'Hankook',m:'Kinergy 4S2',size:'185/65 R15',s:2,il:88,is:'H',p:7450,q:8},
+ {b:'Cordiant',m:'Comfort 2',size:'205/55 R16',s:0,il:91,is:'V',p:4980,q:16}
+];
+const DISKS=[
+ {b:'Original',m:'HND KIA (без ступичного колпачка)',w:6.5,d:17,lz:5,pcd:114.3,dia:67.1,et:49,c:'BKF',hex:'#111',p:7495,q:4,promo:1},
+ {b:'Original',m:'HND KIA (без ступичного колпачка)',w:6,d:16,lz:5,pcd:114.3,dia:67.1,et:43,c:'STERLINGSILBER',hex:'#dbdbdb',p:6500,q:4,promo:1},
+ {b:'Original',m:'HND KIA (без ступичного колпачка)',w:6,d:16,lz:5,pcd:114.3,dia:67.1,et:43,c:'S',hex:'#dbdbdb',p:6495,q:4,promo:1},
+ {b:'Korea Wheel',m:'Original',w:6,d:16,lz:5,pcd:114.3,dia:67.1,et:43,c:'Black',hex:'#111',p:2750,q:8},
+ {b:'Korea Wheel',m:'Original (п/р)',w:6,d:16,lz:5,pcd:114.3,dia:67.1,et:43,c:'Black',hex:'#111',p:2375,q:4},
+ {b:'Korea Wheel',m:'Original',w:6,d:16,lz:5,pcd:114.3,dia:67.1,et:43,c:'Black',hex:'#111',p:1000,q:4,mark:'Уценка'},
+ {b:'КиК',m:'КС893',w:6.5,d:16,lz:5,pcd:114.3,dia:67.1,et:46,c:'алмаз черный',hex:'#111',p:9200,q:6},
+ {b:'Original',m:'VW Tiguan Montana',w:7,d:17,lz:5,pcd:112,dia:57.1,et:40,c:'S',hex:'#dbdbdb',p:13495,q:4,promo:1},
+ {b:'КиК',m:'КС874 (XRAY)',w:6.5,d:17,lz:4,pcd:100,dia:60.1,et:41,c:'алмаз черный',hex:'#111',p:10460,q:4},
+ {b:'Korea Wheel',m:'Original',w:5.5,d:15,lz:4,pcd:100,dia:54.1,et:46,c:'Black',hex:'#111',p:2450,q:8},
+ {b:'Magnetto',m:'5500 S',w:5.5,d:15,lz:4,pcd:100,dia:54.1,et:46,c:'Silver',hex:'#dbdbdb',p:2100,q:12},
+ {b:'iFree',m:'КС899',w:6,d:15,lz:4,pcd:98,dia:58.5,et:35,c:'алмаз черный',hex:'#111',p:0,q:0},
+ {b:'Magnetto',m:'13000 S AM',w:5,d:13,lz:4,pcd:98,dia:60.1,et:29,c:'Silver',hex:'#dbdbdb',p:1780,q:12},
+ {b:'SKAD',m:'Мехатроник',w:8,d:18,lz:5,pcd:120,dia:72.6,et:46,c:'Silver',hex:'#dbdbdb',p:12900,q:4},
+ {b:'Original',m:'BMW Style 467',w:8.5,d:19,lz:5,pcd:120,dia:72.6,et:48,c:'BKF',hex:'#111',p:24900,q:2}
+];
+TIRES.forEach((p,i)=>{p.id='t'+i;p.kind='tires'});
+DISKS.forEach((p,i)=>{p.id='d'+i;p.kind='disks'});
+const ALL={}; [...TIRES,...DISKS].forEach(p=>ALL[p.id]=p);
+const STORES=['19 линия, В.О.','Большевиков пр., 42 к.1','Бухарестская ул., 120А'];
+const SEASON={0:'Летняя',1:'Зимняя',2:'Всесезонная'};
+
+/* ---------- состояние ---------- */
+const S={car:null,axle:null,kind:'tires',season:'1',tab:'front',zoom:1,cart:0};
+const isMobile=()=>window.matchMedia('(max-width:767px)').matches;
+
+/* ---------- шапка/подвал в стиле ty.ru (п.1.3) ---------- */
+function chrome(){
+  $('#chrome-top').innerHTML=`
+  <header class="ty-header">
+    <div class="ty-info"><b>График работы в новогодние праздники:</b> с 31 декабря по 3 января — выходные дни, с 4 по 10 января — шинные центры работают по графику выходного дня.</div>
+    <div class="container ty-top">
+      <span>Ваш город: <a href="#">Санкт-Петербург</a></span>
+      <span class="ty-links grow"><a href="#">Для оптовых клиентов</a><a href="#">Для корпоративных клиентов</a></span>
+      <span>shop@tyres.spb.ru</span><a class="ty-phone" href="tel:88127673112">8 (812) 767-31-12</a>
+    </div>
+    <div class="container ty-brandrow">
+      <a class="ty-logo" href="#">ЭКСКЛЮЗИВ<span>ШИНЫ И ДИСКИ</span></a>
+      <div class="ty-search"><input placeholder="Поиск по сайту"><button class="btn btn-primary">Найти</button></div>
+      <div class="ty-badges">
+        <span class="hbadge">${SVG.icon('car')}Кабинет</span>
+        <span class="hbadge">${SVG.icon('axle-front')}Сравнение</span>
+        <span class="hbadge">${SVG.icon('cart')}Корзина<span class="hbadge__n" id="cart-n" hidden>0</span></span>
+      </div>
+    </div>
+    <nav class="container ty-nav">
+      <a href="#">Шины</a><a href="#">Диски</a><a href="#">Колеса в сборе</a>
+      <a href="#" class="on">Подбор по авто</a><a href="#">Автотовары</a><a href="#">Шиномонтаж</a>
+      <a href="#">Услуги</a><a href="#">Акции</a><a href="#">Магазины</a>
+    </nav>
+  </header>`;
+  $('#chrome-bottom').innerHTML=`
+  <footer class="ty-footer"><div class="container">
+    <div class="ty-footer__cols">
+      <div class="ty-footer__col"><b>Каталог</b><a href="#">Шины</a><a href="#">Диски</a><a href="#">Колеса в сборе</a><a href="#">Автотовары</a></div>
+      <div class="ty-footer__col"><b>Услуги</b><a href="#">Шиномонтаж</a><a href="#">Сход-развал 3D</a><a href="#">Сезонное хранение</a><a href="#">Ремонт дисков</a></div>
+      <div class="ty-footer__col"><b>Компания</b><a href="#">О компании</a><a href="#">Магазины</a><a href="#">Сертификаты</a><a href="#">Контакты</a></div>
+      <div class="ty-footer__col"><b>Покупателю</b><a href="#">Как оформить заказ</a><a href="#">Шинный калькулятор</a><a href="#">Бонусная система</a><a href="#">Бесплатный шиномонтаж</a></div>
+    </div>
+    <div class="ty-footer__bottom"><span>© 2005–2026 ООО «Эксклюзив»</span><span>8 (812) 767-31-12 · shop@tyres.spb.ru</span></div>
+  </div></footer>`;
+  $('#ac-icon').innerHTML=SVG.icon('search');
+}
+
+/* ---------- селекторы ---------- */
+const val=k=>$('#f-'+k).value;
+function fill(el,items,ph){el.innerHTML=`<option value="">${ph}</option>`+items.map(i=>`<option>${i}</option>`).join('')}
+function initSelects(){
+  fill($('#f-brand'),[...new Set(CARS.map(c=>c.brand))],'Марка');
+  fill($('#f-model'),[],'Модель'); fill($('#f-year'),[],'Год'); fill($('#f-mod'),[],'Модификация');
+  $('#f-brand').onchange=()=>{fill($('#f-model'),[...new Set(CARS.filter(c=>c.brand===val('brand')).map(c=>c.model))],'Модель');
+    fill($('#f-year'),[],'Год');fill($('#f-mod'),[],'Модификация')};
+  $('#f-model').onchange=()=>{fill($('#f-year'),[...new Set(CARS.filter(c=>c.brand===val('brand')&&c.model===val('model')).map(c=>c.year))],'Год');
+    fill($('#f-mod'),[],'Модификация')};
+  $('#f-year').onchange=()=>{fill($('#f-mod'),CARS.filter(c=>c.brand===val('brand')&&c.model===val('model')&&String(c.year)===val('year')).map(c=>c.mod),'Модификация')};
+  $('#f-season').onchange=e=>{S.season=e.target.value;renderResults()};
+}
+function syncSelects(c){
+  $('#f-brand').value=c.brand; $('#f-brand').onchange();
+  $('#f-model').value=c.model; $('#f-model').onchange();
+  $('#f-year').value=c.year;   $('#f-year').onchange();
+  $('#f-mod').value=c.mod;
+}
+
+/* ---------- Stepper ---------- */
+function step(n,err){
+  $$('#stepper .step').forEach((el,i)=>{const k=i+1;
+    el.classList.toggle('done',k<n); el.classList.toggle('current',k===n);
+    el.classList.toggle('error',!!err&&k===n);});
+  $('#stepper').style.setProperty('--progress',((n-1)/2*100)+'%');
+}
+
+/* ---------- применение автомобиля (+ skeleton, доработка №6) ---------- */
+function applyCar(car,opt={}){
+  S.car=car; S.axle=null; syncSelects(car);
+  $('#viz-title').textContent=`${car.brand} ${car.model} ${car.year} · ${car.mod}`;
+  $('#viz-sub').textContent=`${car.drive} привод · ${car.body==='suv'?'кроссовер / внедорожник':'седан'} · перед ${car.front.tire} / зад ${car.rear.tire}`;
+  $('#overlay').hidden=true; step(2);
+  const draw=()=>{
+    $('#viz-skel').hidden=true; $('#viz-svg').hidden=false;
+    renderViz(); renderResults();
+    const v=$('#viz-svg'); v.classList.remove('fade-in'); void v.offsetWidth; v.classList.add('fade-in');
+    $('#viz-hint').textContent='Нажмите на переднюю или заднюю ось — товары подсветятся в соответствующей колонке. Повторный клик снимает подсветку.';
+  };
+  if(opt.instant){draw();}
+  else{$('#viz-svg').hidden=true;$('#viz-skel').hidden=false;setTimeout(draw,650);}
+}
+function pick(id,opt){const c=CARS.find(x=>x.id===id); if(c)applyCar(c,opt);}
+
+/* ---------- отрисовка схемы ---------- */
+function renderViz(){
+  const view=isMobile()?'top':'side';
+  $('#viz-svg').innerHTML=SVG.car(S.car?S.car.body:'sedan',view);
+  const svg=$('#viz-svg svg');
+  ['front','rear'].forEach(a=>{
+    const g=svg.querySelector(`[data-axle="${a}"]`); if(!g)return;
+    const p=S.car?S.car[a]:null;
+    const spec=p?(S.kind==='tires'?p.tire:`PCD ${p.pcd} · ET ${p.et}`):'—';
+    const name=a==='front'?'Передняя ось':'Задняя ось';
+    const t=g.querySelector('.axle-spec'); if(t)t.textContent=spec;
+    g.setAttribute('aria-label',`${name}, ${spec}`);
+    g.classList.toggle('active',S.axle===a);
+    g.classList.toggle('disabled',!S.car);
+  });
+  $('#viz-svg').style.transform=`scale(${S.zoom})`;
+  $('#zoom-val').textContent=Math.round(S.zoom*100)+'%';
+  paintCols(); paintTabs();
+}
+
+/* ---------- выбор оси (п.5.3) ---------- */
+function setAxle(a,opt={}){
+  if(!S.car){toast('warning','Сначала выберите автомобиль');return;}
+  const next = opt.force ? a : (S.axle===a ? null : a);
+  S.axle=next; if(next)S.tab=next;
+  renderViz(); step(next?3:2);
+  if(next&&!opt.silent)toast('info',`Подсвечена ${next==='front'?'передняя':'задняя'} ось`);
+}
+function paintCols(){
+  $$('.col').forEach(c=>{
+    c.classList.toggle('is-active',S.axle===c.dataset.col);
+    c.classList.remove('is-preview');
+  });
+  $$('.axle-btn').forEach(b=>b.classList.toggle('on',S.axle===b.dataset.axleBtn));
+}
+function paintTabs(){
+  $('#columns').dataset.tab=S.tab;
+  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));
+}
+
+/* ---------- совместимость ---------- */
+function fits(p,axle){
+  const c=S.car[axle];
+  if(p.kind==='tires') return p.size===c.tire && (S.season===''||String(p.s)===S.season);
+  return `${p.lz}×${p.pcd}`===c.pcd && c.dd.includes(p.d) && Math.abs(p.et-c.et)<=10;
+}
+function stockOf(q){return q===0?'out':q<=5?'low':'in'}
+
+/* ---------- карточка товара ---------- */
+function cardHTML(p,axle,i){
+  const st=stockOf(p.q), lbl={in:'В наличии',low:'Мало',out:'Нет в наличии'}[st];
+  const ic={in:'check',low:'warning',out:'cross'}[st];
+  const c=S.car[axle];
+  let chips=[],idx='';
+  if(p.kind==='tires'){
+    chips=[`<span class="chip">${p.size}</span>`,`<span class="chip">${SEASON[p.s]}</span>`,
+           `<span class="chip">${p.stud?'Шипованная':'Липучка'}</span>`];
+    if(p.xl)chips.push('<span class="chip">XL</span>');
+    idx=`Индекс нагрузки / скорости: <b>${p.il}${p.is}</b>`;
+  }else{
+    chips=[`<span class="chip">${p.w}J×${p.d}</span>`,`<span class="chip">${p.lz}×${p.pcd}</span>`,
+           `<span class="chip">ET ${p.et}</span>`,`<span class="chip">DIA ${p.dia}</span>`,
+           `<span class="chip"><i class="dot" style="background:${p.hex}"></i>${p.c}</span>`];
+    if(p.dia!==c.dia)chips.push(`<span class="chip chip--warn">DIA ${p.dia} → ${c.dia}: центровочные кольца</span>`);
+    if(p.et!==c.et)chips.push(`<span class="chip chip--warn">ET ${p.et} (штатный ${c.et})</span>`);
+    idx=`Крепёж: <b>${p.lz}×${p.pcd}</b> · вылет <b>ET ${p.et}</b>`;
+  }
+  if(p.promo)chips.push('<span class="chip chip--promo">Бесплатный шиномонтаж</span>');
+  if(p.sale)chips.push('<span class="chip chip--sale">Sale</span>');
+  if(p.mark)chips.push(`<span class="chip chip--sale">${p.mark}</span>`);
+  return `<article class="pcard ${p.q===0?'is-out':''}" data-id="${p.id}" style="--i:${i}" tabindex="0">
+    <div class="pcard__img">${p.kind==='tires'?SVG.tireThumb():SVG.diskThumb(p.hex)}</div>
+    <div class="pcard__info">
+      <div class="pcard__brand">${esc(p.b)}</div>
+      <div class="pcard__model">${esc(p.m)}</div>
+      <div class="pcard__specs">${chips.join('')}</div>
+      <div class="pcard__idx">${idx}${p.rev?` · ★ ${p.rate} · ${p.rev} отзыва`:''}</div>
+    </div>
+    <div class="pcard__buy">
+      <span class="stock stock--${st}">${SVG.icon(ic)}${lbl}${p.q?` · ${p.q} шт`:''}</span>
+      ${p.old?`<span class="price-old">${rub(p.old)}</span>`:''}
+      <span class="price">${p.p?rub(p.p):'—'}</span>
+      <button class="btn btn-primary btn-cart" data-add="${p.id}" ${p.q===0?'disabled title="Нет в наличии — уведомим о поступлении"':''}>
+        ${SVG.icon('cart')}<span>В корзину</span></button>
+    </div></article>`;
+}
+function renderResults(){
+  ['front','rear'].forEach(axle=>{
+    const col=$(`.col[data-col="${axle}"]`), chips=$('.col__chips',col), list=$('.col__list',col);
+    if(!S.car){
+      chips.innerHTML=''; $('.col__count',col).textContent='';
+      list.innerHTML=`<div class="empty"><div class="empty__icon">🚗</div><p>Выберите автомобиль и нажмите на ось — здесь появятся совместимые товары.</p></div>`;
+      return;
+    }
+    const c=S.car[axle];
+    chips.innerHTML = S.kind==='tires'
+      ? `<span class="chip">${c.tire}</span><span class="chip">Сезон: ${S.season===''?'любой':SEASON[S.season]}</span>`
+      : `<span class="chip">PCD ${c.pcd}</span><span class="chip">ET ${c.et}</span><span class="chip">DIA ${c.dia}</span><span class="chip">${c.dw}J×${c.dd.join('/')}</span>`;
+    const items=(S.kind==='tires'?TIRES:DISKS).filter(p=>fits(p,axle));
+    $('.col__count',col).textContent=items.length?`${items.length} позиций`:'';
+    list.innerHTML = items.length ? items.map((p,i)=>cardHTML(p,axle,i)).join('')
+      : `<div class="empty"><div class="empty__icon">🔍</div>
+         <p><b>Для данной оси не найдено совместимых товаров.</b><br>Попробуйте выбрать другую модификацию автомобиля или обратитесь к менеджеру.</p>
+         <button class="btn btn-light btn-sm" data-ask="1">Спросить менеджера</button></div>`;
+  });
+  paintCols();
+}
+
+/* ---------- корзина / toast ---------- */
+function addCart(id){
+  const p=ALL[id]; if(!p)return;
+  if(p.q===0){toast('warning','Товара нет в наличии. Подпишитесь на поступление или спросите менеджера.');return;}
+  S.cart++; const n=$('#cart-n'); n.hidden=false; n.textContent=S.cart;
+  const el=$(`.pcard[data-id="${id}"]`); if(el)el.classList.add('in-cart');
+  toast('success',`«${p.b} ${p.m}» добавлен в корзину · ${rub(p.p)}`);
+}
+function toast(type,text){
+  const ic={success:'check',info:'car',warning:'warning',error:'cross'}[type];
+  const el=document.createElement('div');
+  el.className=`toast toast--${type}`; el.innerHTML=`${SVG.icon(ic)}<span>${esc(text)}</span>`;
+  $('#toasts').appendChild(el);
+  setTimeout(()=>{el.classList.add('hide');setTimeout(()=>el.remove(),300)},3000);
+}
+
+/* ---------- автокомплит: empty / typing / loading / results / no-results ---------- */
+let acTimer;
+$('#car-search').addEventListener('input',e=>{
+  const v=e.target.value.trim(); clearTimeout(acTimer);
+  const pop=$('#ac-pop');
+  if(v.length<2){pop.hidden=true;return}
+  pop.hidden=false;
+  pop.innerHTML='<div class="ac__loading"><div class="skeleton skel-line" style="width:70%"></div><div class="skeleton skel-line" style="width:50%;margin:0"></div></div>';
+  acTimer=setTimeout(()=>showAC(v),300);           // debounce 300ms
+});
+function showAC(v){
+  const pop=$('#ac-pop');
+  const list=CARS.filter(c=>`${c.brand} ${c.model} ${c.year} ${c.mod}`.toLowerCase().includes(v.toLowerCase())).slice(0,8);
+  const hl=s=>esc(s).replace(new RegExp('('+v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'),'<b>$1</b>');
+  pop.innerHTML = list.length
+    ? list.map(c=>`<button class="ac__item" data-car="${c.id}">${hl(`${c.brand} ${c.model} ${c.year} · ${c.mod}`)}</button>`).join('')
+    : `<div class="ac__empty"><b>Модификация не найдена.</b>
+       <p>Попробуйте изменить параметры или обратитесь к менеджеру — подберём по VIN.</p>
+       <button class="btn btn-light btn-sm" data-ask="1">Спросить менеджера</button></div>`;
+  if(!list.length)step(1,true);
+}
+
+/* ---------- модалка схемы / bottom sheet ---------- */
+function openViz(){
+  if(!S.car){toast('warning','Сначала выберите автомобиль');return}
+  const clone=$('#viz-svg svg').cloneNode(true);
+  clone.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
+  $('#modal-body').innerHTML=''; $('#modal-body').appendChild(clone);
+  $('#modal-title').textContent=$('#viz-title').textContent;
+  $('#viz-modal').hidden=false;
+}
+function openSheet(id){
+  const p=ALL[id]; if(!p)return;
+  const st=stockOf(p.q), lbl={in:'В наличии',low:'Мало',out:'Нет в наличии'}[st];
+  $('#sheet-title').textContent=`${p.b} ${p.m}`;
+  $('#sheet-body').innerHTML=`
+    <div class="pcard" style="animation:none;cursor:default">
+      <div class="pcard__img">${p.kind==='tires'?SVG.tireThumb():SVG.diskThumb(p.hex)}</div>
+      <div class="pcard__info"><div class="pcard__brand">${esc(p.b)}</div><div class="pcard__model">${esc(p.m)}</div>
+      <div class="pcard__idx">${p.kind==='tires'?`${p.size} · <b>${p.il}${p.is}</b> · ${SEASON[p.s]}`:`${p.w}J×${p.d} · ${p.lz}×${p.pcd} · ET ${p.et} · DIA ${p.dia}`}</div></div>
+      <div class="pcard__buy"><span class="stock stock--${st}">${lbl}</span><span class="price">${p.p?rub(p.p):'—'}</span></div>
+    </div>
+    <h3 style="margin-top:14px">Наличие в шинных центрах</h3>
+    <table class="tbl"><tr><th>Адрес</th><th>Количество</th></tr>
+      ${STORES.map((s,i)=>`<tr><td>${s}</td><td>${Math.max(0,p.q-i*2)} шт</td></tr>`).join('')}</table>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn btn-primary" data-add="${p.id}" ${p.q===0?'disabled':''} style="flex:1">${SVG.icon('cart')}В корзину</button>
+      <button class="btn btn-light" data-close>Закрыть</button></div>`;
+  $('#sheet').hidden=false;
+}
+const closeAll=()=>{$('#viz-modal').hidden=true;$('#sheet').hidden=true;$('#ac-pop').hidden=true};
+
+/* ---------- делегированные события ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target;
+  const ax=t.closest?.('.axle');      if(ax&&!ax.classList.contains('disabled')){setAxle(ax.dataset.axle);return}
+  const ab=t.closest?.('[data-axle-btn]'); if(ab){setAxle(ab.dataset.axleBtn);return}
+  const tb=t.closest?.('[data-tab]');  if(tb){S.tab=tb.dataset.tab;paintTabs();return}
+  const kb=t.closest?.('[data-kind]'); if(kb){S.kind=kb.dataset.kind;
+    $$('[data-kind]').forEach(b=>b.classList.toggle('on',b===kb));renderViz();renderResults();return}
+  const add=t.closest?.('[data-add]'); if(add){addCart(add.dataset.add);return}
+  const ci=t.closest?.('[data-car]');  if(ci){pick(ci.dataset.car);$('#ac-pop').hidden=true;$('#car-search').value='';return}
+  const ask=t.closest?.('[data-ask]'); if(ask){toast('info','Заявка отправлена менеджеру — перезвоним в течение 15 минут');return}
+  const z=t.closest?.('[data-zoom]');  if(z){S.zoom=Math.min(1.6,Math.max(.8,S.zoom+ +z.dataset.zoom*0.15));renderViz();return}
+  if(t.closest?.('#expand')){openViz();return}
+  if(t.closest?.('[data-close]')){closeAll();return}
+  const pc=t.closest?.('.pcard');      if(pc&&pc.dataset.id){openSheet(pc.dataset.id);return}
+  if(!t.closest?.('.ac'))$('#ac-pop').hidden=true;
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')closeAll();
+  const ax=e.target.closest?.('.axle');
+  if(ax&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setAxle(ax.dataset.axle)}
+});
+/* hover-превью колонки (п.5.3, шаг 2) */
+document.addEventListener('mouseover',e=>{
+  const ax=e.target.closest?.('.axle'); if(!ax||!S.car)return;
+  const c=$(`.col[data-col="${ax.dataset.axle}"]`); if(c&&!c.classList.contains('is-active'))c.classList.add('is-preview');
+});
+document.addEventListener('mouseout',e=>{
+  const ax=e.target.closest?.('.axle'); if(!ax)return;
+  const c=$(`.col[data-col="${ax.dataset.axle}"]`); if(c)c.classList.remove('is-preview');
+});
+/* свайп по схеме = переключение оси (п.6.3) */
+let tx=0;
+$('#stage').addEventListener('touchstart',e=>tx=e.changedTouches[0].clientX,{passive:true});
+$('#stage').addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx;
+  if(Math.abs(dx)>45&&S.car)setAxle(dx<0?'rear':'front',{force:true});
+},{passive:true});
+
+$('#apply').onclick=()=>{
+  const c=CARS.find(x=>x.brand===val('brand')&&x.model===val('model')&&String(x.year)===val('year')&&x.mod===val('mod'));
+  if(!c){toast('error','Выберите марку, модель, год и модификацию');step(1,true);return}
+  applyCar(c);
+};
+$('#reset').onclick=()=>{
+  S.car=null;S.axle=null;S.zoom=1;S.season='1';$('#f-season').value='1';
+  initSelects();$('#overlay').hidden=false;$('#viz-title').textContent='Автомобиль не выбран';
+  $('#viz-sub').textContent='Схема ходовой части появится после выбора модификации';
+  renderViz();renderResults();step(1);
+};
+window.matchMedia('(max-width:767px)').addEventListener('change',()=>renderViz());
+
+/* ---------- инициализация + пресеты для артбордов ---------- */
+chrome(); initSelects(); renderViz(); renderResults(); step(1);
+const Q=new URLSearchParams(location.search);
+if(Q.has('embed'))document.body.classList.add('is-embed');
+const PRESET={
+  step1:()=>{},
+  front:()=>{pick('camry21',{instant:true});setAxle('front',{force:true,silent:true})},
+  rear:()=>{pick('camry21',{instant:true});S.kind='disks';
+    $$('[data-kind]').forEach(b=>b.classList.toggle('on',b.dataset.kind==='disks'));
+    renderViz();renderResults();setAxle('rear',{force:true,silent:true})},
+  fullscreen:()=>{pick('camry21',{instant:true});setAxle('front',{force:true,silent:true});openViz()},
+  noresults:()=>{$('#car-search').value='Toyota Camry 2029';$('#ac-pop').hidden=false;showAC('Toyota Camry 2029')},
+  empty:()=>{pick('x5-20',{instant:true});setAxle('rear',{force:true,silent:true})},
+  sheet:()=>{pick('camry21',{instant:true});setAxle('front',{force:true,silent:true});openSheet('t9')},
+  loading:()=>{pick('camry21')}
+};
+(PRESET[Q.get('screen')]||(()=>{}))();
+</script>
+</body>
+</html>

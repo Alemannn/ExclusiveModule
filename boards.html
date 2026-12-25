@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru-RU"><head><meta charset="UTF-8">
+<title>Приложения А и Б — User Flow и Wireframes</title>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ty-ui.css"></head>
+<body><div class="board">
+<div class="board__head">
+  <h1>Приложение А. Карта пользовательских сценариев (User Flow)</h1>
+  <p class="lead">Красным — точки трения версии 1 (UX-аудит, гл. 2). Зелёным — решение в версии 2 (гл. 3, 5, 6).</p>
+  <div class="board__nav"><a href="index.html">← Хаб</a><a href="#wf">К вайрфреймам ↓</a></div>
+</div>
+
+<section class="flow">
+  <h3>Сценарий А. Самостоятельный подбор покупателем онлайн (Desktop)</h3>
+  <div class="flow__chain">
+    <span class="node node--start">Вход на страницу</span><span class="arw">→</span>
+    <span class="node">Выбор марки</span><span class="arw">→</span>
+    <span class="node">Модель</span><span class="arw">→</span>
+    <span class="node">Год / модификация</span><span class="arw">→</span>
+    <span class="node">Сезон</span><span class="arw">→</span>
+    <span class="node">«Обновить подбор»</span><span class="arw">→</span>
+    <span class="node node--pain">v1: пауза — непонятно, что дальше</span><span class="arw">→</span>
+    <span class="node node--dec">Клик по оси?</span><span class="arw">→</span>
+    <span class="node node--pain">v1: слабая подсветка</span><span class="arw">→</span>
+    <span class="node node--pain">v1: мелкий текст индексов</span><span class="arw">→</span>
+    <span class="node">«В корзину»</span><span class="arw">→</span>
+    <span class="node node--end">Заказ оформлен</span>
+  </div>
+  <div class="flow__chain">
+    <span class="node node--fix">v2: Stepper 1→2→3 + hint под схемой</span>
+    <span class="node node--fix">v2: axlePulse + обводка колонки 2px</span>
+    <span class="node node--fix">v2: индексы 14px / 700</span>
+    <span class="node node--fix">v2: toast-success + счётчик корзины</span>
+    <span class="node node--fix">v2: автокомплит с debounce 300ms — путь короче на 3 шага</span>
+  </div>
+  <div class="legend"><span>▢ шаг</span><span style="color:#c62828">▢ точка трения v1</span><span style="color:#249609">▢ решение v2</span><span>◇ решение пользователя</span></div>
+</section>
+
+<section class="flow">
+  <h3>Сценарий Б. Менеджер в торговом зале (планшет 1024×768)</h3>
+  <div class="flow__chain">
+    <span class="node node--start">Открытие модуля</span><span class="arw">→</span>
+    <span class="node">Совместный выбор авто с клиентом</span><span class="arw">→</span>
+    <span class="node node--pain">v1: схема мала на 10"</span><span class="arw">→</span>
+    <span class="node node--pain">v1: параметры оси нечитаемы</span><span class="arw">→</span>
+    <span class="node">Объяснение клиенту</span><span class="arw">→</span>
+    <span class="node node--dec">Совместимо?</span><span class="arw">→</span>
+    <span class="node">Подбор товара</span><span class="arw">→</span>
+    <span class="node node--end">Заказ в 1С</span>
+  </div>
+  <div class="flow__chain">
+    <span class="node node--fix">v2: «⛶ Развернуть» — схема на весь экран</span>
+    <span class="node node--fix">v2: параметры оси 13px на Tablet</span>
+    <span class="node node--fix">v2: чипы-предупреждения «DIA → кольца», «ET отличается»</span>
+    <span class="node node--fix">v2: табы осей вместо двух колонок</span>
+  </div>
+</section>
+
+<section class="flow">
+  <h3>Сценарий В. Быстрый подбор на смартфоне (375×812)</h3>
+  <div class="flow__chain">
+    <span class="node node--start">Открытие на смартфоне</span><span class="arw">→</span>
+    <span class="node node--pain">v1: неудобные дропдауны</span><span class="arw">→</span>
+    <span class="node node--pain">v1: ось меньше 44px</span><span class="arw">→</span>
+    <span class="node node--pain">v1: горизонтальный скролл колонок</span><span class="arw">→</span>
+    <span class="node">Просмотр товара</span><span class="arw">→</span>
+    <span class="node node--end">Добавление в корзину</span>
+  </div>
+  <div class="flow__chain">
+    <span class="node node--fix">v2: поиск + sticky-панель</span>
+    <span class="node node--fix">v2: вид сверху + кнопки осей 52px, hit-zone r=56</span>
+    <span class="node node--fix">v2: табы + свайп по схеме</span>
+    <span class="node node--fix">v2: Bottom Sheet с наличием по адресам</span>
+    <span class="node node--fix">v2: кнопка «В корзину» 100% × 48px</span>
+  </div>
+</section>
+
+<div class="board__head" id="wf" style="margin-top:34px">
+  <h1>Приложение Б. Каркасные макеты (Wireframes) — 6 экранов</h1>
+  <p class="lead">Низкая детализация: только структура и приоритеты. Цифры — аннотации к блокам.</p>
+</div>
+<div class="grid-boards" id="wf-boards"></div>
+</div>
+
+<script>
+const B=(t,h,cls='')=>`<div class="b ${cls}" style="height:${h}px">${t}</div>`;
+const N=(n,t)=>`<div class="ann"><span class="n">${n}</span><span>${t}</span></div>`;
+const WF=[
+['Б.1','Desktop 1440 · начальное состояние',560,`
+  ${B('Шапка ty.ru: инфобар + город/телефон + логотип + поиск + бейджи',44,'solid')}
+  <div class="row" style="margin-top:6px">${B('Хлебные крошки',18)}${B('H1 «Подбор шин и дисков по автомобилю»',18)}</div>
+  <div class="row" style="margin-top:6px">${B('① Stepper: 1 Авто · 2 Ось · 3 Товар',30,'dark')}</div>
+  <div style="margin-top:6px">${B('② Поиск с автокомплитом',30)}
+  <div class="row" style="margin-top:6px">${B('Марка',26)}${B('Модель',26)}${B('Год',26)}${B('Модификация',26)}${B('Сезон',26)}</div>
+  <div class="row" style="margin-top:6px">${B('Обновить',26,'dark')}${B('Сброс',26)}</div></div>
+  <div style="margin-top:6px">${B('③ SVG-схема + оверлей «Выберите автомобиль»',150)}</div>
+  <div class="row" style="margin-top:6px">${B('④ Колонка «Передняя ось» — empty',80)}${B('Колонка «Задняя ось» — empty',80)}</div>
+  ${N(1,'Индикатор прогресса снимает паузу после «Обновить»')}${N(2,'Поиск — альтернатива 4 дропдаунам')}
+  ${N(3,'Оверлей блокирует клики по осям до выбора авто')}${N(4,'Пустые состояния с призывом к действию')}`],
+['Б.2','Desktop 1440 · выбрана передняя ось',560,`
+  ${B('Шапка ty.ru',40,'solid')}
+  ${B('Stepper: ✓ Авто · ② Ось (current) · ③ Товар',30,'dark')}
+  ${B('Панель выбора авто (свёрнута до строки)',30)}
+  <div style="margin-top:6px">${B('⑤ Схема: передняя ось active (glow+пульс), задняя — hover-preview',150,'dark')}</div>
+  <div class="row" style="margin-top:6px">
+    <div class="colv" style="flex:1">${B('Заголовок «Передняя ось» + чипы 225/55 R18',26,'dark')}${B('Карточка товара',44)}${B('Карточка товара',44)}${B('Карточка товара',44)}</div>
+    <div class="colv" style="flex:1">${B('Заголовок «Задняя ось» + чипы',26)}${B('Карточка товара',44)}${B('Карточка товара',44)}${B('Карточка товара',44)}</div>
+  </div>
+  ${N(5,'Активная колонка: border 2px + ring 3px; неактивная — нейтральная')}`],
+['Б.3','Desktop · полноэкранный режим схемы',560,`
+  ${B('Затемнение фона rgba(20,26,33,.55)',20,'solid')}
+  <div style="margin:6px;padding:8px;border:1px solid #c9ced4;border-radius:8px">
+    ${B('Заголовок «Toyota Camry 2021 · 2.5 Hybrid» + ✕',26,'dark')}
+    ${B('⑥ Схема 1100px: обе оси кликабельны, лейблы крупные',180)}
+    ${B('Подсказка: «Нажмите на ось… Esc — закрыть»',18)}
+  </div>
+  ${N(6,'Демонстрация клиенту в зале; клавиатура Tab/Enter/Esc')}`],
+['Б.4','Tablet 1024 · табы вместо колонок',330,`
+  ${B('Шапка (без поиска и оптовых ссылок)',36,'solid')}
+  ${B('Stepper',26,'dark')}
+  ${B('Поиск + селекты в 3 колонки',54)}
+  ${B('Схема 100% ширины, параметры оси 13px',120)}
+  <div class="row" style="margin-top:6px">${B('Таб «Передняя ось» (on)',28,'dark')}${B('Таб «Задняя ось»',28)}</div>
+  <div class="colv" style="margin-top:6px">${B('Карточка товара',40)}${B('Карточка товара',40)}</div>
+  ${N(7,'Одна колонка + табы: нет горизонтального скролла')}`],
+['Б.5','Mobile 375 · начальное состояние',210,`
+  ${B('Шапка: город + телефон',30,'solid')}
+  ${B('H1 22px',22)}
+  ${B('Stepper (компактный)',26,'dark')}
+  ${B('Поиск',30)}
+  <div class="row" style="margin-top:5px">${B('Марка',24)}${B('Модель',24)}</div>
+  <div class="row" style="margin-top:5px">${B('Год',24)}${B('Модификация',24)}</div>
+  ${B('Сезон',24)}
+  ${B('⑧ Схема ВИД СВЕРХУ (viewBox 600×400)',110)}
+  <div class="row" style="margin-top:5px">${B('Кнопка «Передняя ось» 52px',34,'dark')}${B('Кнопка «Задняя ось» 52px',34)}</div>
+  ${N(8,'Вид сверху читается на 375px; лейблы вынесены в кнопки')}`],
+['Б.6','Mobile 375 · товар + Bottom Sheet',210,`
+  ${B('Sticky-панель выбора авто',28,'solid')}
+  <div class="row" style="margin-top:5px">${B('Таб «Передняя» (on)',26,'dark')}${B('Таб «Задняя»',26)}</div>
+  ${B('Чипы оси: 225/55 R18 · Зима',20)}
+  ${B('Карточка: фото + бренд/модель + чипы',60)}
+  ${B('⑨ Кнопка «В корзину» 100% × 48px',30,'dark')}
+  <div style="margin-top:6px;padding:6px;border:1px dashed #c9ced4;border-radius:10px 10px 0 0">
+    ${B('Bottom Sheet: наличие по 3 адресам + CTA',70,'dark')}</div>
+  ${N(9,'Touch-target 48px соответствует WCAG 2.1 AA')}`]
+];
+document.getElementById('wf-boards').innerHTML=WF.map(([n,t,w,inner])=>`
+ <section class="artboard"><div class="artboard__cap"><b>${n}. ${t}</b><span>wireframe</span></div>
+   <div class="wf" style="width:${w}px;max-width:100%">${inner}</div></section>`).join('');
+</script></body></html>

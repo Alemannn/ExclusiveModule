@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru-RU"><head><meta charset="UTF-8">
+<title>Приложение Е — экспортированные SVG-ассеты (14 файлов)</title>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ty-ui.css"></head>
+<body><div class="board">
+  <div class="board__head">
+    <h1>Приложение Е. Экспортированные ассеты — 14 файлов</h1>
+    <p class="lead">4 схемы автомобилей (вид сбоку / сверху, седан / SUV) + 10 иконок 24×24 на <code>currentColor</code>.
+       Файлы самодостаточны, метаданные удалены, пути минифицированы.</p>
+    <div class="board__nav"><a href="index.html">← Хаб</a>
+      <button class="btn btn-primary btn-sm" id="dl-all">Скачать все 14 файлов</button></div>
+  </div>
+  <div class="grid-boards" id="gal"></div>
+  <h3 style="margin:24px 0 10px">Рекомендации для frontend-разработки (п.8.3)</h3>
+  <table class="tbl">
+    <tr><th>Область</th><th>Решение</th></tr>
+    <tr><td>Вёрстка</td><td>HTML5 semantic + CSS Custom Properties, Grid/Flexbox; все цвета — только через токены</td></tr>
+    <tr><td>SVG</td><td>Схемы — <code>inline</code> (нужна интерактивность), иконки — <code>inline</code> c <code>currentColor</code>; фото товаров — <code>loading="lazy"</code></td></tr>
+    <tr><td>Анимации</td><td>CSS keyframes/transitions; JS — только для сценариев и stagger; <code>prefers-reduced-motion</code> учтён</td></tr>
+    <tr><td>Доступность</td><td><code>role="button"</code>, <code>tabindex="0"</code>, <code>aria-label</code> на осях; Tab/Enter/Esc; toast в <code>aria-live="polite"</code>; touch-target ≥ 48px</td></tr>
+    <tr><td>Поиск</td><td>debounce 300ms, лимит 8 результатов, состояние no-results с эскалацией на менеджера</td></tr>
+    <tr><td>API (перспектива)</td><td><code>GET /api/cars?search=</code>, <code>GET /api/compatibility?car_id=&amp;axle=front|rear</code>, JSON; ошибки — toast</td></tr>
+    <tr><td>Производительность</td><td>Схемы 2.3–4.0 КБ, иконки 0.19–0.47 КБ; загрузка карты/тяжёлых блоков — по hover (как на ty.ru)</td></tr>
+  </table>
+</div>
+<script src="assets.js"></script>
+<script>
+const files=Object.entries(SVG.files).map(([name,fn])=>[name,fn()]);
+document.getElementById('gal').innerHTML=files.map(([n,s],i)=>`
+  <div class="spec"><div class="spec__cap"><b>${n}</b><span>${(new Blob([s]).size/1024).toFixed(2)} КБ</span></div>
+    <div class="spec__stage" style="${n.startsWith('icon')?'color:#428ADA':''}">${s}</div>
+    <button class="btn btn-light btn-sm" style="margin-top:10px" data-dl="${i}">Скачать .svg</button></div>`).join('');
+function save(name,text){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:'image/svg+xml'}));
+  a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-dl]'); if(b){const f=files[+b.dataset.dl];save(f[0],f[1]);}
+  if(e.target.id==='dl-all')files.forEach((f,i)=>setTimeout(()=>save(f[0],f[1]),i*250));
+});
+</script></body></html>

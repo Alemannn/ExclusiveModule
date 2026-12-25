@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru-RU"><head><meta charset="UTF-8">
+<title>Приложения Г и Д — UI-кит и микроанимации</title>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ty-ui.css"></head>
+<body><div class="board">
+<div class="board__head">
+  <h1>Приложение Г. UI-кит: 6 компонентов / 24 состояния</h1>
+  <p class="lead">Токены — табл. 4.1 отчёта. Каждый тайл подписан именем состояния для переноса в Figma как компонент-вариант.</p>
+  <div class="board__nav"><a href="index.html">← Хаб</a><a href="#motion">К анимациям ↓</a></div>
+</div>
+<div id="kit"></div>
+
+<div class="board__head" id="motion" style="margin-top:34px">
+  <h1>Приложение Д. Спецификации микроанимаций — 9 шт.</h1>
+  <p class="lead">Кнопка «Проиграть» запускает реальную анимацию с параметрами из табл. 5.1.</p>
+</div>
+<div class="grid-boards" id="motion-cards"></div>
+<h3 style="margin:22px 0 10px">Сводная таблица (табл. 5.1)</h3>
+<table class="tbl" id="motion-tbl"></table>
+</div>
+
+<script src="assets.js"></script>
+<script>
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+/* мини-ось для демонстраций */
+const miniAxle=(state)=>`<svg viewBox="0 0 180 176" width="180" height="176" class="car-svg">${SVG.STYLE}
+  <g transform="translate(0,-196)">${SVG.axle('front',90,266,38,'Передняя ось','PCD 5×114.3 · ET 45',316)
+  .replace('class="axle"',`class="axle ${state}"`)}</g></svg>`;
+const demoCard=(cls,btn)=>`<article class="pcard ${cls}" style="animation:none;width:100%;cursor:default">
+  <div class="pcard__img">${SVG.tireThumb()}</div>
+  <div class="pcard__info"><div class="pcard__brand">YOKOHAMA</div><div class="pcard__model">Ice Guard stud IG55</div>
+  <div class="pcard__specs"><span class="chip">225/55 R18</span><span class="chip">Шипованная</span></div>
+  <div class="pcard__idx">Индексы: <b>102T</b></div></div>
+  <div class="pcard__buy"><span class="stock stock--${btn==='out'?'out':'in'}">${btn==='out'?'Нет в наличии':'В наличии · 4 шт'}</span>
+  <span class="price">14 990 Р.</span><button class="btn btn-primary btn-cart" ${btn==='out'?'disabled':''}>${SVG.icon('cart')}В корзину</button></div></article>`;
+const stepDemo=(s)=>`<ol class="stepper" style="--progress:${s==='completed'?0:s==='current'?50:100}%;width:100%">
+  <li class="step ${s==='completed'?'done':'done'}"><span class="step__n"><span>1</span></span><span class="step__t">Авто</span></li>
+  <li class="step ${s==='current'?'current':s==='error'?'error':'done'}"><span class="step__n"><span>2</span></span><span class="step__t">Ось</span></li>
+  <li class="step ${s==='upcoming'?'':s==='error'?'error':'current'}"><span class="step__n"><span>3</span></span><span class="step__t">Товар</span></li></ol>`;
+const acDemo=(s)=>{
+  const map={
+    empty:`<div class="ac" style="width:100%"><input class="ac__input" placeholder="Быстрый поиск: Toyota Camry 2021" disabled></div>`,
+    typing:`<div class="ac" style="width:100%"><input class="ac__input" value="Toy|" style="border-color:#428ADA;box-shadow:0 0 0 3px rgba(66,138,218,.15)"></div>`,
+    loading:`<div style="width:100%"><div class="skeleton skel-line" style="width:70%"></div><div class="skeleton skel-line" style="width:50%"></div></div>`,
+    results:`<div style="width:100%;border:1px solid #e9ecef;border-radius:14px;overflow:hidden">
+      <button class="ac__item"><b>Toy</b>ota Camry 2021 · 2.5 Hybrid</button>
+      <button class="ac__item"><b>Toy</b>ota Camry 2019 · 2.0 Comfort</button>
+      <button class="ac__item"><b>Toy</b>ota RAV4 2021 · 2.5 AT</button></div>`,
+    'no-results':`<div class="ac__empty" style="width:100%;border:1px dashed #f93030;border-radius:14px">
+      <b>Модификация не найдена.</b><p>Попробуйте изменить параметры или обратитесь к менеджеру.</p>
+      <button class="btn btn-light btn-sm">Спросить менеджера</button></div>`};
+  return map[s];
+};
+const KIT=[
+ ['1. AxleHotspot','SVG-группа, hit-zone r=56 (≥48px touch)',
+  [['default','Нейтральная ось',miniAxle('')],['hover','Наведение / preview',miniAxle('is-hover')],
+   ['active','Выбрана: axlePulse 1.5s',miniAxle('active')],['disabled','Авто не выбран',miniAxle('disabled')]]],
+ ['2. ProductCard','flex/grid, radius 14px, min-height 80px',
+  [['default','Обычная карточка',demoCard('')],['hover','Наведение: #f0f7ff + тень',demoCard('is-hover')],
+   ['in-cart','Добавлена в корзину',demoCard('in-cart')],['out-of-stock','Нет в наличии',demoCard('is-out','out')]]],
+ ['3. Stepper','3 шага, линия --progress, transition 300ms',
+  [['completed','Шаг пройден',stepDemo('completed')],['current','Текущий шаг',stepDemo('current')],
+   ['upcoming','Предстоящий',stepDemo('upcoming')],['error','Ошибка выбора',stepDemo('error')]]],
+ ['4. SearchAutocomplete','debounce 300ms, максимум 8 результатов',
+  [['empty','Пустое поле',acDemo('empty')],['typing','Ввод текста',acDemo('typing')],
+   ['loading','Загрузка (skeleton)',acDemo('loading')],['results','Результаты + подсветка',acDemo('results')],
+   ['no-results','Ничего не найдено',acDemo('no-results')]]],
+ ['5. StockBadge','pill 20px, 12px / 600',
+  [['in-stock','> 5 шт',`<span class="stock stock--in">${SVG.icon('check')}В наличии · 12 шт</span>`],
+   ['low-stock','1–5 шт',`<span class="stock stock--low">${SVG.icon('warning')}Мало · 3 шт</span>`],
+   ['out-of-stock','0 шт',`<span class="stock stock--out">${SVG.icon('cross')}Нет в наличии</span>`]]],
+ ['6. ToastNotification','fixed bottom-right, auto-hide 3000ms',
+  [['success','Успех',`<div class="toast toast--success" style="animation:none">${SVG.icon('check')}Товар добавлен в корзину</div>`],
+   ['info','Информация',`<div class="toast toast--info" style="animation:none">${SVG.icon('car')}Подсвечена передняя ось</div>`],
+   ['warning','Предупреждение',`<div class="toast toast--warning" style="animation:none">${SVG.icon('warning')}Сначала выберите автомобиль</div>`],
+   ['error','Ошибка',`<div class="toast toast--error" style="animation:none">${SVG.icon('cross')}Выберите модификацию</div>`]]]
+];
+$('#kit').innerHTML=KIT.map(([t,sub,items])=>`
+  <h3 style="margin:22px 0 4px">${t}</h3><p class="note" style="margin:0 0 10px">${sub} · ${items.length} состояния</p>
+  <div class="grid-boards">${items.map(([s,c,html])=>`
+    <div class="spec"><div class="spec__cap"><b>${s}</b><span>${c}</span></div>
+      <div class="spec__stage">${html}</div></div>`).join('')}</div>`).join('');
+
+/* ---------- 9 анимаций ---------- */
+const MOTION=[
+ ['axlePulse','Выбор оси','1.5s ∞','ease-in-out','drop-shadow 8px → 28px',miniAxle('active')],
+ ['axleHover','Наведение на ось','250ms','ease-out','stroke 2→4, glow opacity 0→.35',miniAxle('is-hover')],
+ ['columnHighlight','Выбор оси','350ms','ease-out','border-color + box-shadow ring',`<div class="col is-active" style="width:100%"><div class="col__title"><i></i>Передняя ось</div><div class="note">225/55 R18 · 6 позиций</div></div>`],
+ ['carFadeIn','Смена автомобиля','500ms','ease-out','opacity 0→1, scale .95→1',`<div class="fade-in" style="width:100%">${SVG.car('sedan','side')}</div>`],
+ ['cardSlideIn','Загрузка товаров','400ms + 50ms stagger','ease-out','translateY 12px → 0',demoCard('')+demoCard('')+demoCard('')],
+ ['skeletonPulse','Загрузка данных','1.2s ∞','ease-in-out','background-position 400%',`<div style="width:100%"><div class="skeleton skel-line" style="width:80%"></div><div class="skeleton skel-line" style="width:60%"></div><div class="skeleton skel-line" style="width:70%"></div></div>`],
+ ['toastSlideUp','Событие','400ms','ease-out','translateY 120px → 0',`<div class="toast toast--success">${SVG.icon('check')}Товар добавлен в корзину</div>`],
+ ['toastSlideDown','Таймер / закрытие','300ms','ease-in','translateY 0 → 120px, opacity 1→0',`<div class="toast toast--info hide">${SVG.icon('car')}Подсвечена передняя ось</div>`],
+ ['stepperProgress','Переход между шагами','300ms','ease-out','width линии 0 → 100%',stepDemo('current')]
+];
+$('#motion-cards').innerHTML=MOTION.map(([n,tr,d,e,desc,html],i)=>`
+  <div class="spec"><div class="spec__cap"><b>${i+1}. ${n}</b><span>${d} · ${e}</span></div>
+    <div class="spec__stage" id="m${i}">${html}</div>
+    <div class="note">Триггер: ${tr}. ${desc}</div>
+    <button class="btn btn-light btn-sm" style="margin-top:10px" data-play="${i}">▶ Проиграть</button></div>`).join('');
+$('#motion-tbl').innerHTML='<tr><th>#</th><th>Анимация</th><th>Триггер</th><th>Длительность</th><th>Easing</th><th>Описание</th></tr>'+
+  MOTION.map(([n,tr,d,e,desc],i)=>`<tr><td>${i+1}</td><td><code>${n}</code></td><td>${tr}</td><td>${d}</td><td>${e}</td><td>${desc}</td></tr>`).join('');
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-play]'); if(!b)return;
+  const stage=$('#m'+b.dataset.play), html=stage.innerHTML;
+  stage.innerHTML=''; void stage.offsetWidth; stage.innerHTML=html;   // рестарт CSS-анимаций
+});
+</script></body></html>
